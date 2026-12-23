@@ -55,7 +55,7 @@ function tick(){const now=performance.now(),t=clock();if(t!==last){last=t;lastAt
  if(cur)drive(cur,want-P[at][1],go&&want<END-.08);if(next)drive(next,want-P[nx][1],go&&want>=P[nx][1]);for(const q of els)if(q!==cur&&q!==next&&!q.e.paused)q.e.pause();
  if(go&&cur&&cur.e.readyState>=2&&!cur.e.paused){$('cover').style.opacity=0;for(const q of els)q.e.style.opacity=q===cur?1:0}
  if(!app){if(go&&!was){was=started=true;say('재생 중이에요.')}else if(was&&!go&&(st===2||st===0)){was=false;say(st?'멈췄어요. 영상을 누르면 이어져요.':'끝났어요. "처음부터"를 누르면 다시 볼 수 있어요.')}}
- near=!app||locked?0:want<30?VOICE:Math.abs(want-GUITAR)<15?GUITAR:0;$('lock').hidden=!near;if(near)$('lock').textContent=near===VOICE?'목소리가 처음 나오는 순간 여기를 누르세요':'기타가 터지는 순간 여기를 누르세요';
+ const knows=app&&!!keep(localStorage,'mvDelay');near=!app||locked?0:want<(knows?30:90)?VOICE:!knows&&Math.abs(want-GUITAR)<15?GUITAR:0;$('lock').hidden=!near;if(near)$('lock').textContent=near===VOICE?'목소리가 처음 나오는 순간 여기를 누르세요':'기타가 터지는 순간 여기를 누르세요';
  $('pick').hidden=!shown||app||started||moved;$('go').hidden=app||!started||go||moved;$('nudge').hidden=!app;$('re').textContent=app?'처음 화면으로':'처음부터';document.body.classList.toggle('app',app);fxTick(go,want)}
 // ---- YouTube Music: note when the listener left for the app, and start the film from there on return
 const lag0=()=>+(keep(localStorage,'mvDelay')||1.5),stayAwake=async()=>{try{awake=await navigator.wakeLock?.request('screen')}catch{}};
