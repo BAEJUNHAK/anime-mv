@@ -36,20 +36,20 @@ function drive(q,w,go){const v=q.e;if(!go){if(!v.paused)v.pause();return}if(!(v.
  if(Math.abs(d)>.6){if(now-q.seekAt>1500){v.currentTime=Math.max(0,Math.min(v.duration-.1,w+q.lag));q.seekAt=now;v.playbackRate=1}}
  else{if(q.seekAt&&now-q.seekAt<2500&&!v.paused){q.lag=Math.max(0,Math.min(1,q.lag-d*.5));q.seekAt=now-2500}v.playbackRate=Math.abs(d)>.03?Math.max(.85,Math.min(1.15,1-d*.6)):1}}
 // ---- YouTube's clock runs everything
-let yt=null,ready=false,was=false,last=-1,lastAt=0;const on=()=>ready&&yt.getPlayerState()===1;
+let yt=null,ready=false,was=false,moved=false,last=-1,lastAt=0;const on=()=>ready&&yt.getPlayerState()===1;
 function tick(){const now=performance.now(),t=ready?yt.getCurrentTime():0;if(t!==last){last=t;lastAt=now}const go=on()&&now-lastAt<900,want=t+(go?Math.min(.9,(now-lastAt)/1000):0),st=ready?yt.getPlayerState():-1;
  at=Math.max(0,P.findLastIndex(p=>want>=p[0]));const nx=at+1<P.length?at+1:0,cur=put(at),next=nx&&want>P[nx][1]-5?put(nx):null;
  if(cur)drive(cur,want-P[at][1],go&&want<END-.08);if(next)drive(next,want-P[nx][1],go&&want>=P[nx][1]);for(const q of els)if(q!==cur&&q!==next&&!q.e.paused)q.e.pause();
  if(go&&cur&&cur.e.readyState>=2&&!cur.e.paused){$('cover').style.opacity=0;for(const q of els)q.e.style.opacity=q===cur?1:0}
- if(go&&!was){was=true;say('재생 중이에요.')}else if(was&&!go&&(st===2||st===0)){was=false;say(st?'멈췄어요. 영상을 누르면 이어져요.':'끝났어요. "처음부터"를 누르면 다시 볼 수 있어요.')}$('go').hidden=!ready||go;fxTick(go,want)}
-const play=async()=>{if(!ready)return;yt.playVideo();$('go').classList.add('busy');await wait(4000);$('go').classList.remove('busy');if(!on()&&!was)say('시작되지 않으면 아래 유튜브의 빨간 재생 버튼을 눌러 주세요.')};
+ if(go&&!was){was=true;say('재생 중이에요.')}else if(was&&!go&&(st===2||st===0)){was=false;say(st?'멈췄어요. 영상을 누르면 이어져요.':'끝났어요. "처음부터"를 누르면 다시 볼 수 있어요.')}$('go').hidden=!ready||go||moved;fxTick(go,want)}
+const play=async()=>{if(!ready)return;yt.playVideo();$('go').classList.add('busy');await wait(4000);$('go').classList.remove('busy');if(!moved&&!on()&&!was)say('시작되지 않으면 아래 유튜브의 빨간 재생 버튼을 눌러 주세요.')};
 $('stage').onclick=()=>on()?yt.pauseVideo():play();$('re').onclick=()=>{if(ready){yt.seekTo(0,true);play()}};
 // ---- sound effects: mixed in beside the song, because a phone lets only one video make sound
 let ac=null,buf=null,node=null,gain=null,fxOn=false,fx0=0;const fxStop=()=>{if(node){try{node.stop()}catch{}node=null}},fxLabel=(o,t)=>{$('fx').setAttribute('aria-pressed',o);$('fx').textContent=t||(o?'효과음 끄기':'효과음 켜기')};
 function fxTick(go,t){if(!buf||!fxOn||!go||t>=buf.duration)return fxStop();if(node&&Math.abs(ac.currentTime-fx0-t)<.12)return;fxStop();node=ac.createBufferSource();node.buffer=buf;node.connect(gain);node.start(0,Math.max(0,t));fx0=ac.currentTime-t}
 $('fx').onclick=async()=>{fxOn=!fxOn;fxLabel(fxOn);if(!fxOn)return;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();gain=ac.createGain();gain.gain.value=.45;gain.connect(ac.destination)}ac.resume();if(!buf){fxLabel(true,'불러오는 중');const a=await unseal('s.bin');buf=await new Promise((ok,no)=>ac.decodeAudioData(a,ok,no));fxLabel(fxOn)}}catch{fxOn=false;fxLabel(false);say('효과음을 불러오지 못했어요. 노래와 영상은 그대로 볼 수 있어요.')}};
 if(document.fullscreenEnabled){$('fs').hidden=false;$('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().then(()=>screen.orientation?.lock?.('landscape').catch(()=>{})).catch(()=>{})}
-window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:'__2Pui0YN_M',playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;$('go').hidden=false;say('영상 위의 재생 버튼을 누르면 노래와 함께 시작돼요.')},onStateChange:e=>{if(!was&&(e.data===-1||e.data===3))say('곧 시작돼요. 광고가 먼저 나오면, 끝난 뒤 영상이 같이 시작돼요.')},onError:e=>say('유튜브가 지금 재생되지 않아요(오류 '+e.data+'). 잠시 뒤 새로고침해 주세요.')}})};
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{host:'https://www.youtube-nocookie.com',videoId:'__2Pui0YN_M',playerVars:{playsinline:1,rel:0,origin:location.origin},events:{onReady:()=>{ready=true;$('go').hidden=false;say('영상 위의 재생 버튼을 누르면 노래와 함께 시작돼요.')},onStateChange:e=>{if(e.data!==5)moved=e.data!==2&&e.data!==0;if(!was&&(e.data===-1||e.data===3))say('곧 시작돼요. 광고가 먼저 나오면, 끝난 뒤 영상이 같이 시작돼요.')},onError:e=>say('유튜브가 지금 재생되지 않아요(오류 '+e.data+'). 잠시 뒤 새로고침해 주세요.')}})};
 (async()=>{try{await unlock();const c=await unseal('p.bin');$('cover').src=URL.createObjectURL(new Blob([c],{type:'image/jpeg'}));$('cover').style.opacity=1}catch{say('링크가 잘렸어요. 받은 링크를 끝까지 그대로 다시 열어 주세요.');return}
  feed();feed();setInterval(tick,100);const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>say('유튜브에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.');document.head.append(s)})();
 </script></body></html>
